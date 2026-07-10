@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hot Strip Rolling – Force Prediction | IBM SkillsBuild Capstone</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ibm: { blue: '#0f62fe', dark: '#001141', light: '#edf5ff' },
+            steel: { hot: '#ff6b35', warm: '#f7931e', cool: '#4a90d9' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .gradient-header { background: linear-gradient(135deg, #001141 0%, #0f62fe 60%, #0043ce 100%); }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,98,254,0.15); }
+    input[type=number]::-webkit-inner-spin-button { opacity: 0.5; }
+    .range-bar { background: linear-gradient(to right, #0f62fe, #ff6b35); }
+    .badge-unit {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #edf5ff; color: #0043ce; font-size: 0.7rem;
+      font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      letter-spacing: 0.05em; white-space: nowrap;
+    }
+    .tooltip-icon { cursor: help; color: #6b7280; }
+    .tooltip-icon:hover + .tooltip-box { display: block; }
+    .tooltip-box {
+      display: none; position: absolute; z-index: 50; bottom: 110%;
+      left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #f1f5f9;
+      font-size: 0.72rem; padding: 6px 10px; border-radius: 6px;
+      width: 200px; line-height: 1.5; pointer-events: none;
+    }
+    .section-divider { border-top: 2px solid #e0e7ff; margin: 2.5rem 0 1.5rem; }
+    .theory-card { border-left: 4px solid #0f62fe; }
+    .formula-box {
+      background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 8px; padding: 0.75rem 1rem;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.85rem; color: #1e293b;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen font-sans">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+  <header class="gradient-header text-white shadow-xl">
+    <div class="max-w-6xl mx-auto px-6 py-8">
+      <div class="flex items-center gap-4 mb-3">
+        <!-- IBM Logo SVG -->
+        <svg width="48" height="20" viewBox="0 0 48 20" fill="white" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="7" height="3"/><rect x="0" y="5" width="7" height="3"/>
+          <rect x="0" y="10" width="7" height="3"/><rect x="0" y="15" width="7" height="3"/>
+          <rect x="10" y="0" width="12" height="3"/><rect x="10" y="5" width="12" height="3"/>
+          <rect x="10" y="10" width="12" height="3"/><rect x="10" y="15" width="12" height="3"/>
+          <rect x="25" y="0" width="5" height="20"/><rect x="38" y="0" width="5" height="20"/>
+          <rect x="30" y="0" width="8" height="5" rx="2.5"/><rect x="30" y="7" width="8" height="6" rx="3"/>
+          <rect x="30" y="15" width="8" height="5" rx="2.5"/>
+        </svg>
+        <span class="text-xs font-semibold tracking-widest uppercase opacity-75">IBM SkillsBuild · AICTE Internship Capstone</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">
+        Hot Strip Rolling<br/>
+        <span class="text-steel-hot">Roll-Bending Force</span> Prediction
+      </h1>
+      <p class="mt-3 text-blue-200 text-sm md:text-base max-w-2xl">
+        Enter the 9 process parameters below. The IBM Watson Machine Learning model will predict
+        the required <strong>bending force</strong> to counteract roll deflection and maintain strip flatness.
+      </p>
+    </div>
+  </header>
+
+  <!-- ══ MAIN CONTENT ════════════════════════════════════════════════════ -->
+  <main class="max-w-6xl mx-auto px-4 py-10">
+
+    <!-- ── Prediction Form ─────────────────────────────────────────────── -->
+    <form action="/predict" method="POST" id="predictionForm" novalidate>
+
+      <div class="bg-white rounded-2xl shadow-md p-6 md:p-8 mb-8">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-2 h-8 bg-ibm-blue rounded-full"></div>
+          <h2 class="text-xl font-bold text-gray-800">Process Parameter Inputs</h2>
+          <span class="ml-auto text-xs text-gray-400 font-medium">* Blank fields use metallurgical defaults</span>
+        </div>
+
+        <!-- 3-column responsive grid of feature inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {% for feat in features %}
+          <div class="card-hover bg-gray-50 border border-gray-200 rounded-xl p-4">
+            <div class="flex items-start justify-between mb-1">
+              <label for="{{ feat.key }}" class="text-sm font-semibold text-gray-700 leading-tight">
+                {{ feat.label }}
+              </label>
+              <div class="relative ml-2 mt-0.5">
+                <span class="tooltip-icon select-none" title="{{ feat.tip }}">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z"/>
+                  </svg>
+                </span>
+                <div class="tooltip-box">{{ feat.tip }}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-2">
+              <input
+                type="number"
+                id="{{ feat.key }}"
+                name="{{ feat.key }}"
+                placeholder="{{ feat.default }}"
+                min="{{ feat.min }}"
+                max="{{ feat.max }}"
+                step="{{ feat.step }}"
+                class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-lg
+                       focus:outline-none focus:ring-2 focus:ring-ibm-blue focus:border-transparent
+                       bg-white text-gray-800 transition"
+              />
+              <span class="badge-unit">{{ feat.unit }}</span>
+            </div>
+
+            <div class="mt-2 flex justify-between text-xs text-gray-400">
+              <span>Min: {{ feat.min }}</span>
+              <span class="text-ibm-blue font-semibold">Default: {{ feat.default }}</span>
+              <span>Max: {{ feat.max }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div><!-- /grid -->
+
+        <!-- Submit -->
+        <div class="mt-8 flex flex-col sm:flex-row items-center gap-4">
+          <button
+            type="submit"
+            id="submitBtn"
+            class="w-full sm:w-auto px-10 py-3 bg-ibm-blue hover:bg-blue-700 active:bg-blue-800
+                   text-white font-bold text-base rounded-xl shadow-lg
+                   transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-blue-300"
+          >
+            <span id="btnText">Predict Bending Force</span>
+            <span id="btnLoading" class="hidden ml-2">
+              <svg class="inline animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+              </svg>
+              Scoring via WML…
+            </span>
+          </button>
+          <a href="/reset"
+             class="w-full sm:w-auto text-center px-6 py-3 border-2 border-gray-300 hover:border-ibm-blue
+                    text-gray-600 hover:text-ibm-blue font-semibold rounded-xl transition-all duration-200">
+            Reset Defaults
+          </a>
+        </div>
+      </div><!-- /form card -->
+    </form>
+
+    <!-- ── Theoretical Guide ────────────────────────────────────────────── -->
+    <section id="theory" class="bg-white rounded-2xl shadow-md p-6 md:p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-2 h-8 bg-steel-hot rounded-full"></div>
+        <h2 class="text-xl font-bold text-gray-800">Theoretical Guide for Testers</h2>
+      </div>
+
+      <!-- What is Hot Strip Rolling -->
+      <div class="theory-card bg-blue-50 rounded-r-xl p-5 mb-5">
+        <h3 class="font-bold text-ibm-dark mb-2">What Is Hot Strip Rolling?</h3>
+        <p class="text-sm text-gray-700 leading-relaxed">
+          Hot strip rolling is a thermomechanical process in which a continuously cast slab is reheated
+          to 1050–1250°C and passed through a series of roughing and finishing roll stands.
+          The process simultaneously reduces strip thickness and controls the microstructure via
+          <em>dynamic recrystallisation</em> (DRX). The bending force applied to the work rolls
+          corrects their elastic deflection (crown), ensuring uniform thickness across the strip width.
+        </p>
+      </div>
+
+      <!-- Parameter Grid -->
+      <h3 class="font-bold text-gray-800 mb-3">Parameter Effects on Bending Force</h3>
+      <div class="overflow-x-auto mb-6">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-ibm-dark text-white">
+              <th class="px-4 py-3 text-left rounded-tl-lg">Parameter</th>
+              <th class="px-4 py-3 text-left">Typical Range</th>
+              <th class="px-4 py-3 text-left rounded-tr-lg">Effect on Bending Force</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for feat in features %}
+            <tr class="hover:bg-blue-50 transition-colors">
+              <td class="px-4 py-3 font-semibold text-ibm-blue">
+                {{ feat.label }} <span class="badge-unit ml-1">{{ feat.unit }}</span>
+              </td>
+              <td class="px-4 py-3 text-gray-600">{{ feat.min }} – {{ feat.max }}</td>
+              <td class="px-4 py-3 text-gray-700">
+                {% if feat.key == 'deformation_resistance' %}
+                  Higher σ<sub>0</sub> → greater rolling force → higher bending demand on rolls.
+                {% elif feat.key == 'entry_temperature' %}
+                  Higher T<sub>entry</sub> → lower flow stress → reduced rolling & bending force.
+                {% elif feat.key == 'exit_temperature' %}
+                  Indicates heat loss; lower T<sub>exit</sub> → work hardening → elevated force.
+                {% elif feat.key == 'friction_coefficient' %}
+                  Higher μ → increased interfacial shear → amplifies rolling load and bending.
+                {% elif feat.key == 'reduction_ratio' %}
+                  Larger Δh/h → more plastic work → directly increases bending force.
+                {% elif feat.key == 'roll_diameter' %}
+                  Larger D → longer roll-bite arc → wider deflection profile → more bending.
+                {% elif feat.key == 'rolling_speed' %}
+                  Higher v → higher strain rate → raises flow stress → increases force.
+                {% elif feat.key == 'strain_rate' %}
+                  High ε̇ suppresses DRX → sustained work hardening → elevated force.
+                {% elif feat.key == 'strip_thickness' %}
+                  Thicker strip → greater absolute reduction → higher separating force.
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Key Formulae -->
+      <h3 class="font-bold text-gray-800 mb-3">Key Governing Equations</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div>
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Rolling Force (Simplified)</p>
+          <div class="formula-box">P = σ<sub>m</sub> · l · w</div>
+          <p class="text-xs text-gray-500 mt-1">σ<sub>m</sub> = mean flow stress, l = roll-bite length, w = strip width</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Roll-Bite Arc Length</p>
+          <div class="formula-box">l = √(R · Δh)</div>
+          <p class="text-xs text-gray-500 mt-1">R = roll radius, Δh = draft (thickness reduction)</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Strain Rate (Sims)</p>
+          <div class="formula-box">ε̇ = (v · ln(1/(1−r))) / l</div>
+          <p class="text-xs text-gray-500 mt-1">v = roll surface speed, r = reduction ratio</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">DRX Critical Strain</p>
+          <div class="formula-box">ε<sub>c</sub> ≈ 0.8 · ε<sub>p</sub></div>
+          <p class="text-xs text-gray-500 mt-1">ε<sub>p</sub> = peak strain from flow curve; DRX starts at ε<sub>c</sub></p>
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+        <h3 class="font-bold text-amber-800 mb-2">Testing Tips</h3>
+        <ul class="list-disc list-inside text-sm text-amber-900 space-y-1">
+          <li>Leave all fields <strong>blank</strong> to test default-value substitution (all defaults are metallurgically valid).</li>
+          <li>Enter a <strong>very high reduction ratio</strong> (e.g., 48%) and low entry temperature (e.g., 870°C) to trigger DRX suppression warnings.</li>
+          <li>Set <strong>bending force</strong> conditions: reduction 45%, roll_diameter 780mm, deformation_resistance 230 MPa for a critical scenario.</li>
+          <li>Enter <strong>non-numeric characters</strong> (e.g., "abc") to test the error-handling fallback to defaults.</li>
+        </ul>
+      </div>
+
+    </section><!-- /theory -->
+  </main>
+
+  <!-- ══ FOOTER ══════════════════════════════════════════════════════════ -->
+  <footer class="text-center text-xs text-gray-400 border-t border-gray-200 mt-10 py-6">
+    IBM SkillsBuild · AICTE Internship Capstone &nbsp;|&nbsp;
+    Hot Strip Rolling Force Prediction &nbsp;|&nbsp;
+    Powered by IBM Watson Machine Learning
+  </footer>
+
+  <!-- ══ FORM LOADING SCRIPT ════════════════════════════════════════════ -->
+  <script>
+    document.getElementById('predictionForm').addEventListener('submit', function() {
+      const btn    = document.getElementById('submitBtn');
+      const text   = document.getElementById('btnText');
+      const loader = document.getElementById('btnLoading');
+      btn.disabled = true;
+      text.classList.add('hidden');
+      loader.classList.remove('hidden');
+    });
+  </script>
+
+</body>
+</html>

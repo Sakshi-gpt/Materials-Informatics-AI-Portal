@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prediction Results – Roll-Bending Force | IBM SkillsBuild</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ibm: { blue: '#0f62fe', dark: '#001141', light: '#edf5ff' },
+            steel: { hot: '#ff6b35', warm: '#f7931e', cool: '#4a90d9' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .gradient-header { background: linear-gradient(135deg, #001141 0%, #0f62fe 60%, #0043ce 100%); }
+    .gradient-force  { background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%); }
+    .card-enter { animation: fadeUp 0.4s ease both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .badge-unit {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #edf5ff; color: #0043ce; font-size: 0.7rem;
+      font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      letter-spacing: 0.05em; white-space: nowrap;
+    }
+    .insight-good     { border-left: 4px solid #22c55e; background: #f0fdf4; }
+    .insight-warning  { border-left: 4px solid #f59e0b; background: #fffbeb; }
+    .insight-critical { border-left: 4px solid #ef4444; background: #fef2f2; }
+    .dot-good     { background: #22c55e; }
+    .dot-warning  { background: #f59e0b; }
+    .dot-critical { background: #ef4444; }
+    .param-table tr:hover { background-color: #f0f7ff; }
+    .force-ring { stroke-dasharray: 282; stroke-dashoffset: 0; transition: stroke-dashoffset 1s ease; }
+  </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen font-sans">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+  <header class="gradient-header text-white shadow-xl">
+    <div class="max-w-6xl mx-auto px-6 py-7">
+      <div class="flex items-center gap-3 mb-2">
+        <svg width="40" height="16" viewBox="0 0 48 20" fill="white" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="7" height="3"/><rect x="0" y="5" width="7" height="3"/>
+          <rect x="0" y="10" width="7" height="3"/><rect x="0" y="15" width="7" height="3"/>
+          <rect x="10" y="0" width="12" height="3"/><rect x="10" y="5" width="12" height="3"/>
+          <rect x="10" y="10" width="12" height="3"/><rect x="10" y="15" width="12" height="3"/>
+          <rect x="25" y="0" width="5" height="20"/><rect x="38" y="0" width="5" height="20"/>
+          <rect x="30" y="0" width="8" height="5" rx="2.5"/><rect x="30" y="7" width="8" height="6" rx="3"/>
+          <rect x="30" y="15" width="8" height="5" rx="2.5"/>
+        </svg>
+        <span class="text-xs font-semibold tracking-widest uppercase opacity-75">Prediction Results</span>
+      </div>
+      <h1 class="text-2xl md:text-3xl font-extrabold">
+        Roll-Bending Force <span class="text-steel-hot">Prediction Output</span>
+      </h1>
+      <p class="text-blue-200 text-sm mt-1">
+        IBM Watson Machine Learning · Hot Strip Rolling Process Optimization
+      </p>
+    </div>
+  </header>
+
+  <!-- ══ MAIN ════════════════════════════════════════════════════════════ -->
+  <main class="max-w-6xl mx-auto px-4 py-10 space-y-8">
+
+    <!-- ── Input Warnings ──────────────────────────────────────────────── -->
+    {% if warnings %}
+    <div class="card-enter bg-amber-50 border border-amber-300 rounded-2xl p-5">
+      <div class="flex items-center gap-2 mb-3">
+        <svg class="w-5 h-5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <h3 class="font-bold text-amber-800">Input Validation Notes</h3>
+      </div>
+      <ul class="space-y-1">
+        {% for w in warnings %}
+        <li class="flex items-start gap-2 text-sm text-amber-900">
+          <span class="mt-1 shrink-0 w-2 h-2 rounded-full dot-warning inline-block"></span>
+          {{ w }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- ── Error State ─────────────────────────────────────────────────── -->
+    {% if error %}
+    <div class="card-enter bg-red-50 border-2 border-red-300 rounded-2xl p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <svg class="w-7 h-7 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <h2 class="text-xl font-bold text-red-800">WML Scoring Error</h2>
+      </div>
+      <div class="bg-white rounded-xl border border-red-200 p-4 font-mono text-sm text-red-700 break-all">
+        {{ error }}
+      </div>
+      <div class="mt-4 text-sm text-red-700 space-y-1">
+        <p class="font-semibold">Troubleshooting steps:</p>
+        <ul class="list-disc list-inside space-y-1 pl-2">
+          <li>Verify <code>IBM_API_KEY</code> and <code>PROJECT_ID</code> in your <code>.env</code> file.</li>
+          <li>Confirm the <code>DEPLOYMENT_ID</code> matches the active deployment in Watson Studio.</li>
+          <li>Check that the model deployment status is <strong>Deployed</strong> (not Initializing).</li>
+          <li>Ensure the WML endpoint URL matches your Cloud region (Dallas, London, Frankfurt, Tokyo).</li>
+        </ul>
+      </div>
+      <a href="/" class="mt-5 inline-block px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition">
+        ← Try Again
+      </a>
+    </div>
+
+    <!-- ── Success State ───────────────────────────────────────────────── -->
+    {% else %}
+
+    <!-- BENDING FORCE HERO CARD -->
+    <div class="card-enter gradient-force text-white rounded-2xl shadow-xl p-6 md:p-8">
+      <div class="flex flex-col md:flex-row items-center gap-6">
+
+        <!-- Ring gauge (SVG) -->
+        <div class="relative shrink-0">
+          <svg width="140" height="140" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="8"/>
+            <circle cx="50" cy="50" r="45" fill="none" stroke="white" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="282"
+                    stroke-dashoffset="70" transform="rotate(-90 50 50)"
+                    class="force-ring" id="forceRing"/>
+            <text x="50" y="43" text-anchor="middle" fill="white" font-size="11" font-weight="bold">BENDING</text>
+            <text x="50" y="57" text-anchor="middle" fill="white" font-size="11" font-weight="bold">FORCE</text>
+            <text x="50" y="73" text-anchor="middle" fill="white" font-size="8" opacity="0.85">kN / MN</text>
+          </svg>
+        </div>
+
+        <!-- Force value -->
+        <div class="text-center md:text-left">
+          <p class="text-orange-100 text-sm font-semibold uppercase tracking-widest mb-1">
+            Predicted Target Variable
+          </p>
+          <div class="text-6xl md:text-7xl font-black tracking-tight leading-none mb-2">
+            {{ bending_force }}
+          </div>
+          <p class="text-orange-100 font-semibold text-lg">kN &nbsp;/&nbsp; MN</p>
+          <p class="text-orange-200 text-sm mt-2 max-w-md">
+            This is the required hydraulic bending force to compensate for elastic work-roll
+            deflection and achieve the target strip crown and flatness profile.
+          </p>
+        </div>
+
+        <!-- Severity badge -->
+        <div class="md:ml-auto text-center">
+          {% set sev = insights.overall_severity %}
+          {% if sev == 'good' %}
+          <div class="bg-green-500 text-white rounded-2xl px-6 py-4 font-bold text-sm shadow-lg">
+            <div class="text-3xl font-black mb-1">✓</div>
+            OPTIMAL<br/>CONDITIONS
+          </div>
+          {% elif sev == 'warning' %}
+          <div class="bg-yellow-400 text-yellow-900 rounded-2xl px-6 py-4 font-bold text-sm shadow-lg">
+            <div class="text-3xl font-black mb-1">⚠</div>
+            REVIEW<br/>PARAMETERS
+          </div>
+          {% else %}
+          <div class="bg-red-500 text-white rounded-2xl px-6 py-4 font-bold text-sm shadow-lg">
+            <div class="text-3xl font-black mb-1">✕</div>
+            CRITICAL<br/>ALERT
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div><!-- /hero card -->
+
+    <!-- ══ METALLURGICAL INSIGHTS ═══════════════════════════════════════ -->
+    <div class="card-enter">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-2 h-8 rounded-full" style="background:#ff6b35"></div>
+        <h2 class="text-xl font-bold text-gray-800">Metallurgical Insights Engine</h2>
+      </div>
+
+      <div class="space-y-4">
+
+        <!-- 1. Shape Defect Assessment -->
+        <div class="insight-{{ insights.shape_defect.level }} rounded-r-xl rounded-l-none p-5 rounded-xl">
+          <div class="flex items-center gap-3 mb-2">
+            <span class="w-3 h-3 rounded-full shrink-0 dot-{{ insights.shape_defect.level }}"></span>
+            <h3 class="font-bold text-gray-800 text-base">
+              Shape Defect Assessment
+              <span class="ml-2 text-xs font-normal px-2 py-0.5 rounded-full
+                {% if insights.shape_defect.level == 'good' %}bg-green-100 text-green-700
+                {% elif insights.shape_defect.level == 'warning' %}bg-yellow-100 text-yellow-700
+                {% else %}bg-red-100 text-red-700{% endif %}">
+                {{ insights.shape_defect.status }}
+              </span>
+            </h3>
+          </div>
+          <p class="text-sm text-gray-700 leading-relaxed ml-6">
+            {{ insights.shape_defect.message }}
+          </p>
+        </div>
+
+        <!-- 2. DRX Analysis -->
+        <div class="insight-{{ insights.drx_analysis.level }} rounded-r-xl rounded-l-none p-5 rounded-xl">
+          <div class="flex items-center gap-3 mb-2">
+            <span class="w-3 h-3 rounded-full shrink-0 dot-{{ insights.drx_analysis.level }}"></span>
+            <h3 class="font-bold text-gray-800 text-base">
+              Dynamic Recrystallisation (DRX) Analysis
+              <span class="ml-2 text-xs font-normal px-2 py-0.5 rounded-full
+                {% if insights.drx_analysis.level == 'good' %}bg-green-100 text-green-700
+                {% elif insights.drx_analysis.level == 'warning' %}bg-yellow-100 text-yellow-700
+                {% else %}bg-red-100 text-red-700{% endif %}">
+                {{ insights.drx_analysis.status }}
+              </span>
+            </h3>
+          </div>
+          <p class="text-sm text-gray-700 leading-relaxed ml-6">
+            {{ insights.drx_analysis.message }}
+          </p>
+        </div>
+
+        <!-- 3. Operational Recommendations -->
+        <div class="insight-{{ insights.recommendation.level }} rounded-r-xl rounded-l-none p-5 rounded-xl">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="w-3 h-3 rounded-full shrink-0 dot-{{ insights.recommendation.level }}"></span>
+            <h3 class="font-bold text-gray-800 text-base">
+              Operational Recommendations
+              <span class="ml-2 text-xs font-normal px-2 py-0.5 rounded-full
+                {% if insights.recommendation.level == 'good' %}bg-green-100 text-green-700
+                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                {{ insights.recommendation.status }}
+              </span>
+            </h3>
+          </div>
+          <ul class="space-y-2 ml-6">
+            {% for point in insights.recommendation.points %}
+            <li class="flex items-start gap-2 text-sm text-gray-700">
+              <svg class="w-4 h-4 shrink-0 mt-0.5
+                {% if insights.recommendation.level == 'good' %}text-green-500
+                {% else %}text-yellow-500{% endif %}"
+                   fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+              {{ point }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+      </div>
+    </div><!-- /insights -->
+
+    <!-- ══ INPUT PARAMETER SUMMARY ══════════════════════════════════════ -->
+    <div class="card-enter bg-white rounded-2xl shadow-md p-6">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-2 h-8 bg-ibm-blue rounded-full"></div>
+        <h2 class="text-xl font-bold text-gray-800">Input Parameter Summary</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse param-table">
+          <thead>
+            <tr class="bg-gray-100 text-gray-600 uppercase text-xs tracking-wide">
+              <th class="px-4 py-3 text-left rounded-tl-lg">Parameter</th>
+              <th class="px-4 py-3 text-left">Value Used</th>
+              <th class="px-4 py-3 text-left">Unit</th>
+              <th class="px-4 py-3 text-left rounded-tr-lg">Valid Range</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            {% for feat in features %}
+            <tr>
+              <td class="px-4 py-3 font-semibold text-ibm-blue">{{ feat.label }}</td>
+              <td class="px-4 py-3 font-mono font-bold text-gray-900">
+                {{ inputs[feat.key] }}
+                {% if inputs[feat.key] == feat.default %}
+                <span class="ml-1 text-xs text-gray-400">(default)</span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3"><span class="badge-unit">{{ feat.unit }}</span></td>
+              <td class="px-4 py-3 text-gray-500">{{ feat.min }} – {{ feat.max }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="bg-steel-hot/10 font-bold">
+              <td class="px-4 py-3 text-steel-hot font-bold rounded-bl-lg">Predicted Bending Force</td>
+              <td class="px-4 py-3 font-mono text-2xl text-steel-hot font-black">{{ bending_force }}</td>
+              <td class="px-4 py-3"><span class="badge-unit" style="background:#fff3ec;color:#c2410c">kN / MN</span></td>
+              <td class="px-4 py-3 text-gray-400 rounded-br-lg">Model Output</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div><!-- /parameter summary -->
+
+    {% endif %}<!-- /error-else -->
+
+    <!-- ── Actions ─────────────────────────────────────────────────────── -->
+    <div class="flex flex-wrap gap-4">
+      <a href="/"
+         class="px-8 py-3 bg-ibm-blue hover:bg-blue-700 text-white font-bold rounded-xl shadow transition">
+        ← New Prediction
+      </a>
+      <a href="/reset"
+         class="px-8 py-3 border-2 border-gray-300 hover:border-ibm-blue text-gray-600 hover:text-ibm-blue
+                font-semibold rounded-xl transition">
+        Reset All
+      </a>
+      <button
+        onclick="window.print()"
+        class="px-8 py-3 border-2 border-gray-300 hover:border-gray-500 text-gray-600
+               font-semibold rounded-xl transition">
+        Print / Export PDF
+      </button>
+    </div>
+
+  </main>
+
+  <!-- ══ FOOTER ══════════════════════════════════════════════════════════ -->
+  <footer class="text-center text-xs text-gray-400 border-t border-gray-200 mt-10 py-6">
+    IBM SkillsBuild · AICTE Internship Capstone &nbsp;|&nbsp;
+    Hot Strip Rolling Force Prediction &nbsp;|&nbsp;
+    Powered by IBM Watson Machine Learning
+  </footer>
+
+</body>
+</html>
